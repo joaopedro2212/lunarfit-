@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lunar Fit — Treino Personalizado (mais exercícios)</title>
+  <meta name="color-scheme" content="dark">
+  <style>
+    :root{
+      --bg:#07070a; --card:#0f1114; --muted:#9aa3ad; --accent:#00b4d8; --accent-2:#7b61ff;
+      --glass: rgba(255,255,255,0.03); --radius:12px; --gap:16px; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{
+      margin:0;
+      background:linear-gradient(180deg,#05060a,#07101a 60%);
+      color:#e6eef6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      min-height:100vh;
+      overflow-x:hidden;
+    }
+
+    /* SITE-WIDE ANIMATED BACKGROUND */
+    .site-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      overflow: hidden;
+      background:
+        radial-gradient(1200px 600px at 10% 10%, rgba(123,97,255,0.06), transparent 10%),
+        radial-gradient(1000px 500px at 90% 80%, rgba(0,180,216,0.05), transparent 12%);
+      transition: opacity .4s ease;
+    }
+    .site-bg .grad {
+      position: absolute;
+      inset: -20%;
+      background: linear-gradient(120deg, rgba(123,97,255,0.08), rgba(0,180,216,0.06), rgba(123,97,255,0.06));
+      filter: blur(60px);
+      transform-origin: center;
+      animation: gradRotate 18s linear infinite;
+      opacity: 0.95;
+    }
+    .site-bg .particle {
+      position: absolute;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.04);
+      box-shadow: 0 0 12px rgba(0,180,216,0.04);
+      will-change: transform, opacity;
+      animation-name: particleFloat;
+      animation-timing-function: linear;
+      animation-iteration-count: infinite;
+    }
+    @keyframes gradRotate { 0%{transform:rotate(0deg) scale(1)} 50%{transform:rotate(180deg) scale(1.03)} 100%{transform:rotate(360deg) scale(1)} }
+    @keyframes particleFloat { 0%{transform:translateY(0) scale(.9);opacity:0} 10%{opacity:.6} 50%{opacity:.95} 100%{transform:translateY(-160px) scale(1.05);opacity:0} }
+
+    /* Layout */
+    .wrap{position:relative;z-index:1;max-width:1200px;margin:28px auto;padding:0 18px;display:grid;grid-template-columns:360px 1fr;gap:var(--gap);align-items:start}
+    .card{background:linear-gradient(180deg,var(--card), rgba(255,255,255,0.02));border-radius:var(--radius);padding:18px;box-shadow:0 8px 30px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+    .brand{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+    .logo-img{width:48px;height:48px;border-radius:10px;object-fit:cover;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:block;box-shadow:0 6px 18px rgba(123,97,255,0.12);border:1px solid rgba(255,255,255,0.03)}
+    .logo-fallback{width:48px;height:48px;border-radius:10px;background:linear-gradient(135deg,var(--accent),var(--accent-2));display:flex;align-items:center;justify-content:center;font-weight:700;color:#021}
+    h1{font-size:18px;margin:0} p.lead{color:var(--muted);margin:8px 0 16px;font-size:13px}
+
+    label{display:block;font-size:13px;color:var(--muted);margin-top:10px}
+    input[type="text"],input[type="number"],input[type="password"],select,textarea{
+      width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;font-size:14px;margin-top:6px;
+    }
+    .row{display:flex;gap:8px}
+    .btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 12px;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#021;border:none;cursor:pointer;font-weight:600;margin-top:12px}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .small{font-size:13px;padding:8px 10px;border-radius:8px}
+
+    .main{display:flex;flex-direction:column;gap:var(--gap)}
+    .hero{display:flex;justify-content:space-between;align-items:center}
+    .hero-left h2{margin:0 0 6px 0}
+    .hero-left p{color:var(--muted);margin:0}
+    .card-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+
+    .exercise{display:flex;gap:12px;align-items:center;padding:12px;border-radius:10px;background:var(--glass);border:1px solid rgba(255,255,255,0.02)}
+    .ex-thumb{width:72px;height:56px;border-radius:8px;background:#0b0f13;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;border:1px solid rgba(255,255,255,0.02)}
+    .ex-info{flex:1}
+    .ex-info h4{margin:0;font-size:15px}
+    .ex-meta{color:var(--muted);font-size:13px;margin-top:6px}
+    .ex-actions{display:flex;flex-direction:column;gap:8px}
+
+    .progress-graph{height:220px}
+    .history-list{max-height:220px;overflow:auto;margin-top:8px}
+    .history-item{display:flex;justify-content:space-between;padding:8px;border-radius:8px;background:rgba(255,255,255,0.02);margin-bottom:8px}
+
+    /* Modal / login specific */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);display:flex;align-items:center;justify-content:center;z-index:12000;padding:18px}
+    .modal{width:100%;max-width:920px;border-radius:12px;overflow:hidden;background:linear-gradient(180deg,#0f1114,#0b0d10);border:1px solid rgba(255,255,255,0.04);box-shadow:0 12px 40px rgba(2,6,23,0.7)}
+    .modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:18px}
+    .login-bg{position:absolute;inset:0;z-index:0;overflow:hidden;border-radius:12px;pointer-events:none}
+    .login-bg .grad{position:absolute;width:200%;height:200%;top:-50%;left:-50%;background:linear-gradient(120deg, rgba(123,97,255,0.18), rgba(0,180,216,0.12), rgba(123,97,255,0.12));filter:blur(36px);transform-origin:center;animation:gradRotate 12s linear infinite;opacity:0.95}
+    .login-bg .dot{position:absolute;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.06);box-shadow:0 0 8px rgba(0,180,216,0.06);animation:floatUp linear infinite;will-change:transform,opacity}
+    .modal > * { position: relative; z-index: 2; }
+
+    /* Organized workout layout */
+    .plan { display:flex;flex-direction:column;gap:12px }
+    .plan-day { border-radius:10px;padding:12px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border:1px solid rgba(255,255,255,0.02) }
+    .plan-day h4{margin:0 0 8px 0}
+    .plan-ex { display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px;border-radius:8px;background:transparent }
+    .plan-ex .meta{color:var(--muted);font-size:13px}
+
+    @media (max-width:1000px){
+      .wrap{grid-template-columns:1fr;padding:12px}
+      .modal-grid{grid-template-columns:1fr;max-width:420px}
+    }
+  </style>
+</head>
+<body>
+  <!-- Site-wide animated background -->
+  <div id="siteBg" class="site-bg"><div class="grad"></div></div>
+
+  <!-- Auth modal (login/register) -->
+  <div id="authModal" class="modal-backdrop" style="display:flex">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+      <!-- login-bg will be injected by script -->
+      <div class="modal-grid">
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+            <div id="modalLogoWrap">
+              <img id="modalLogo" class="logo-img" src="logo.png" alt="Lunar Fit Logo">
+              <div id="modalFallback" class="logo-fallback" style="display:none">LF</div>
+            </div>
+            <div>
+              <h3 id="authTitle" style="margin:0">Lunar Fit</h3>
+              <div style="color:var(--muted);font-size:13px">Crie sua conta ou faça login para começar.</div>
+            </div>
+          </div>
+
+          <div id="loginView">
+            <label for="loginUser">Email ou usuário</label>
+            <input id="loginUser" type="text" placeholder="ex: lucas" />
+            <label for="loginPass">Senha</label>
+            <input id="loginPass" type="password" placeholder="••••••" />
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button id="btnLogin" class="btn">Entrar</button>
+              <button id="showRegister" class="btn ghost">Registrar</button>
+            </div>
+            <div style="margin-top:12px;color:var(--muted);font-size:13px">O fundo animado aparece em todo o site.</div>
+          </div>
+
+          <div id="registerView" style="display:none">
+            <label for="regUser">Usuário (único)</label>
+            <input id="regUser" type="text" placeholder="ex: lucas" />
+            <label for="regEmail">Email</label>
+            <input id="regEmail" type="text" placeholder="seu@email.com" />
+            <label for="regPass">Senha</label>
+            <input id="regPass" type="password" placeholder="••••••" />
+            <label for="regPass2">Confirmar senha</label>
+            <input id="regPass2" type="password" placeholder="••••••" />
+            <div style="display:flex;gap:8px;margin-top:12px">
+              <button id="btnRegister" class="btn">Criar conta</button>
+              <button id="showLogin" class="btn ghost">Voltar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="display:flex;flex-direction:column;justify-content:center;gap:12px">
+          <h3 style="margin:0">Por que criar conta?</h3>
+          <ul style="color:var(--muted);margin:0 0 0 18px;padding:0">
+            <li>Salvar perfil e progresso</li>
+            <li>Gerar treinos personalizados</li>
+            <li>Sincronizar entre dispositivos</li>
+          </ul>
+          <div style="margin-top:8px;color:var(--muted);font-size:13px">Este protótipo usa armazenamento local. Para produção, conecte um back-end seguro.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main app (hidden until login) -->
+  <div id="app" style="display:none" class="wrap" aria-live="polite">
+    <aside class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <div class="brand">
+          <img id="headerLogo" class="logo-img" src="logo.png" alt="Lunar Fit Logo">
+          <div>
+            <h1>Lunar Fit</h1>
+            <p class="lead">Treinos personalizados de acordo com seu corpo.</p>
+          </div>
+        </div>
+        <div class="user-area">
+          <div class="user-name" id="currentUserLabel">—</div>
+          <button id="logoutBtn" class="btn ghost small">Sair</button>
+        </div>
+      </div>
+
+      <form id="profileForm">
+        <label for="name">Nome</label>
+        <input id="name" type="text" placeholder="Seu nome" required>
+
+        <div class="row">
+          <div style="flex:1">
+            <label for="age">Idade</label>
+            <input id="age" type="number" min="10" max="100" placeholder="25" required>
+          </div>
+          <div style="flex:1">
+            <label for="sex">Sexo</label>
+            <select id="sex">
+              <option value="male">Masculino</option>
+              <option value="female">Feminino</option>
+              <option value="other">Outro</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row">
+          <div style="flex:1">
+            <label for="weight">Peso (kg)</label>
+            <input id="weight" type="number" step="0.1" placeholder="75">
+          </div>
+          <div style="flex:1">
+            <label for="height">Altura (cm)</label>
+            <input id="height" type="number" placeholder="175">
+          </div>
+        </div>
+
+        <label for="level">Nível de experiência</label>
+        <select id="level">
+          <option value="iniciante">Iniciante</option>
+          <option value="intermediario">Intermediário</option>
+          <option value="avancado">Avançado</option>
+        </select>
+
+        <label for="goal">Objetivo</label>
+        <select id="goal">
+          <option value="hipertrofia">Hipertrofia</option>
+          <option value="emagrecimento">Emagrecimento</option>
+          <option value="resistencia">Resistência</option>
+        </select>
+
+        <label for="split">Preferência de divisão</label>
+        <select id="split">
+          <option value="fullbody">Full body (3x/sem)</option>
+          <option value="upper_lower">Upper/Lower (4x/sem)</option>
+          <option value="push_pull_legs">Push/Pull/Legs (6x/sem)</option>
+        </select>
+
+        <label for="daysPerWeek">Dias por semana</label>
+        <input id="daysPerWeek" type="number" min="2" max="6" value="3">
+
+        <button class="btn" type="submit">Salvar perfil</button>
+      </form>
+    </aside>
+
+    <main class="main" id="mainContent">
+      <div class="card hero">
+        <div class="hero-left">
+          <h2 id="welcomeTitle">Bem-vindo</h2>
+          <p id="welcomeSubtitle">Preencha seu perfil para gerar um treino personalizado.</p>
+        </div>
+        <div>
+          <button id="generateBtn" class="btn">Gerar Treino</button>
+          <button id="savePlanBtn" class="btn ghost" style="display:none">Salvar Plano</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 12px 0">Plano de Treino</h3>
+        <div id="planContainer" class="plan"><div class="muted">Nenhum plano gerado ainda.</div></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 12px 0">Banco de Exercícios</h3>
+        <div id="exerciseBank" class="card-list"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 12px 0">Seu Progresso</h3>
+        <canvas id="weightChart" class="progress-graph" aria-hidden="true"></canvas>
+        <div class="history-list" id="historyList"></div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+  (function(){
+    /* Helpers */
+    const $ = (s, r=document) => r.querySelector(s);
+    const create = (t, a={}, c=[]) => { const e=document.createElement(t); for(const k in a){ if(k==='html') e.innerHTML=a[k]; else if(k==='style') e.style.cssText=a[k]; else e.setAttribute(k,a[k]); } (Array.isArray(c)?c:[c]).forEach(ch=>{ if(!ch) return; if(typeof ch==='string') e.appendChild(document.createTextNode(ch)); else e.appendChild(ch); }); return e; };
+    function onReady(fn){ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
+
+    /* Site background */
+    function initSiteBg(){
+      const bg = document.getElementById('siteBg');
+      if(!bg) return;
+      if(!bg.querySelector('.grad')) bg.appendChild(create('div',{class:'grad'}));
+      function createParticles(count){
+        bg.querySelectorAll('.particle').forEach(n=>n.remove());
+        for(let i=0;i<count;i++){
+          const p = create('div',{class:'particle'});
+          const size = Math.round(4 + Math.random()*18);
+          p.style.width = p.style.height = size + 'px';
+          p.style.left = (Math.random()*100) + '%';
+          p.style.top = (Math.random()*100) + '%';
+          const dur = (10 + Math.random()*18).toFixed(2) + 's';
+          const delay = (-Math.random()*dur).toFixed(2) + 's';
+          p.style.animationDuration = dur;
+          p.style.animationDelay = delay;
+          p.style.opacity = (0.15 + Math.random()*0.85).toString();
+          bg.appendChild(p);
+        }
+      }
+      function initialCount(){ if(window.innerWidth < 600) return 12; if(window.innerWidth < 1000) return 20; return 28; }
+      createParticles(initialCount());
+      let rt = null;
+      window.addEventListener('resize', ()=>{ clearTimeout(rt); rt = setTimeout(()=> createParticles(initialCount()), 180); });
+      window.LunarFitBg = { regenerate(count){ createParticles(count || initialCount()); }, hide(){ bg.style.opacity='0'; }, show(){ bg.style.opacity='1'; } };
+    }
+
+    /* Login modal background */
+    function initLoginBg(){
+      const authModal = document.getElementById('authModal');
+      if(!authModal) return;
+      const modalInner = authModal.querySelector('.modal');
+      if(!modalInner) return;
+      let loginBg = document.getElementById('loginBg');
+      if(!loginBg){
+        loginBg = create('div',{id:'loginBg',class:'login-bg',html:'<div class="grad"></div>'});
+        modalInner.insertBefore(loginBg, modalInner.firstChild);
+      }
+      function createParticles(count=18){
+        loginBg.querySelectorAll('.dot').forEach(d=>d.remove());
+        for(let i=0;i<count;i++){
+          const dot = create('div',{class:'dot'});
+          dot.style.left = (Math.random()*100) + '%';
+          dot.style.top = (20 + Math.random()*70) + '%';
+          const dur = (6 + Math.random()*8).toFixed(2) + 's';
+          dot.style.animationDuration = dur;
+          dot.style.animationDelay = (-Math.random()*6).toFixed(2) + 's';
+          const size = (4 + Math.random()*8).toFixed(1) + 'px';
+          dot.style.width = dot.style.height = size;
+          dot.style.opacity = (0.2 + Math.random()*0.8).toString();
+          loginBg.appendChild(dot);
+        }
+      }
+      function enable(){ loginBg.style.display='block'; createParticles(18); }
+      function disable(){ loginBg.style.display='none'; loginBg.querySelectorAll('.dot').forEach(d=>d.remove()); }
+      const obs = new MutationObserver(()=>{ if(getComputedStyle(authModal).display !== 'none') enable(); else disable(); });
+      obs.observe(authModal, { attributes:true, attributeFilter:['style','class'] });
+      if(getComputedStyle(authModal).display !== 'none') enable();
+      window.LunarFitLoginBg = { enable, disable, toggle(){ return getComputedStyle(loginBg).display === 'none' ? (enable(), true) : (disable(), false); } };
+    }
+
+    /* Local storage helpers */
+    const DB = {
+      usersKey: 'lf_users_v3',
+      sessionKey: 'lf_session_v3',
+      profileKey: u => `lf_profile_v3_${u}`,
+      planKey: u => `lf_plan_v3_${u}`,
+      historyKey: u => `lf_history_v3_${u}`,
+      loadUsers(){ return JSON.parse(localStorage.getItem(this.usersKey) || '[]'); },
+      saveUsers(u){ localStorage.setItem(this.usersKey, JSON.stringify(u)); },
+      saveSession(u){ localStorage.setItem(this.sessionKey, u); },
+      loadSession(){ return localStorage.getItem(this.sessionKey) || null; },
+      clearSession(){ localStorage.removeItem(this.sessionKey); },
+      saveProfile(user, profile){ localStorage.setItem(this.profileKey(user), JSON.stringify(profile)); },
+      loadProfile(user){ return JSON.parse(localStorage.getItem(this.profileKey(user)) || 'null'); },
+      savePlan(user, plan){ localStorage.setItem(this.planKey(user), JSON.stringify(plan)); },
+      loadPlan(user){ return JSON.parse(localStorage.getItem(this.planKey(user)) || 'null'); },
+      saveHistory(user, history){ localStorage.setItem(this.historyKey(user), JSON.stringify(history)); },
+      loadHistory(user){ return JSON.parse(localStorage.getItem(this.historyKey(user)) || '[]'); }
+    };
+
+    /* ---------- Expanded Exercise Bank ---------- */
+    const EXERCISES = [
+      // Peito
+      { id:'supino', name:'Supino Reto', group:'Peito', type:'força' },
+      { id:'supino_inclinado', name:'Supino Inclinado', group:'Peito', type:'força' },
+      { id:'supino_declinado', name:'Supino Declinado', group:'Peito', type:'força' },
+      { id:'crucifixo', name:'Crucifixo com Halteres', group:'Peito', type:'força' },
+      { id:'peckdeck', name:'Peck Deck', group:'Peito', type:'força' },
+
+      // Costas
+      { id:'remada', name:'Remada Curvada', group:'Costas', type:'força' },
+      { id:'puxada', name:'Puxada Alta', group:'Costas', type:'força' },
+      { id:'pullover', name:'Pullover', group:'Costas', type:'força' },
+      { id:'barra_fixa', name:'Barra Fixa', group:'Costas', type:'força' },
+      { id:'remada_unilateral', name:'Remada Unilateral com Halter', group:'Costas', type:'força' },
+
+      // Pernas / Posterior
+      { id:'agachamento', name:'Agachamento Livre', group:'Pernas', type:'força' },
+      { id:'legpress', name:'Leg Press', group:'Pernas', type:'força' },
+      { id:'stiff', name:'Stiff', group:'Posterior', type:'força' },
+      { id:'levantamento_terra', name:'Levantamento Terra', group:'Posterior', type:'força' },
+      { id:'afundo', name:'Afundo (Lunge)', group:'Pernas', type:'força' },
+      { id:'panturrilha', name:'Elevação de Panturrilha', group:'Pernas', type:'força' },
+
+      // Ombros / Braços
+      { id:'ombro_press', name:'Desenvolvimento (Ombro)', group:'Ombros', type:'força' },
+      { id:'eleva_lateral', name:'Elevação Lateral', group:'Ombros', type:'força' },
+      { id:'rosca_direta', name:'Rosca Direta', group:'Bíceps', type:'força' },
+      { id:'rosca_martelo', name:'Rosca Martelo', group:'Bíceps', type:'força' },
+      { id:'triceps_corda', name:'Tríceps na Corda', group:'Tríceps', type:'força' },
+      { id:'mergulho', name:'Mergulho (Dips)', group:'Tríceps', type:'força' },
+
+      // Core
+      { id:'abdominais', name:'Abdominais (Crunch)', group:'Core', type:'core' },
+      { id:'prancha', name:'Prancha', group:'Core', type:'core' },
+      { id:'eleva_perna', name:'Elevação de Pernas', group:'Core', type:'core' },
+      { id:'bicicleta', name:'Abdominal Bicicleta', group:'Core', type:'core' },
+
+      // Cardio / Condicionamento
+      { id:'corrida', name:'Corrida (esteira/exterior)', group:'Cardio', type:'cardio' },
+      { id:'burpees', name:'Burpees', group:'Cardio', type:'cardio' },
+      { id:'pular_corda', name:'Pular Corda', group:'Cardio', type:'cardio' },
+      { id:'sprint', name:'Sprints', group:'Cardio', type:'cardio' },
+
+      // Funcionais / Mobilidade
+      { id:'kettlebell_swing', name:'Kettlebell Swing', group:'Funcional', type:'força' },
+      { id:'farmer_walk', name:'Farmer Walk', group:'Funcional', type:'força' },
+      { id:'box_jump', name:'Box Jump', group:'Funcional', type:'potência' },
+      { id:'mountain_climber', name:'Mountain Climbers', group:'Funcional', type:'cardio' },
+
+      // Extras
+      { id:'hip_thrust', name:'Hip Thrust', group:'Posterior', type:'força' },
+      { id:'glute_bridge', name:'Glute Bridge', group:'Posterior', type:'força' }
+    ];
+
+    /* Utility functions for plan generation and rendering */
+    function setsRepsFor(type, goal, level){
+      if(goal === 'hipertrofia'){ if(level === 'iniciante') return '3x10-12'; if(level === 'intermediario') return '4x8-10'; return '5x6-8'; }
+      if(goal === 'emagrecimento'){ if(type === 'cardio') return '20-30 min'; return level === 'iniciante' ? '3x12-15' : '4x10-12'; }
+      if(goal === 'resistencia'){ if(type === 'cardio') return '30-45 min'; return level === 'iniciante' ? '3x10-12' : '4x12-15'; }
+      return '3x10';
+    }
+
+    function chooseForGroup(group, count=1){
+      const pool = EXERCISES.filter(e => e.group === group || (group === 'Posterior' && (e.group === 'Pernas' || e.group === 'Posterior')));
+      const shuffled = pool.sort(()=>Math.random()-0.5);
+      return shuffled.slice(0, Math.min(count, shuffled.length));
+    }
+
+    function generatePlan(profile){
+      if(!profile) return null;
+      const days = Math.max(2, Math.min(6, parseInt(profile.daysPerWeek) || 3));
+      const plan = { generatedAt: new Date().toISOString(), days: [] };
+      const splits = {
+        fullbody: [['Peito','Costas','Pernas','Core'], ['Peito','Ombros','Posterior','Cardio'], ['Costas','Pernas','Core','Cardio']],
+        upper_lower: [['Peito','Costas','Ombros','Core'], ['Pernas','Posterior','Core','Cardio']],
+        push_pull_legs: [['Peito','Ombros','Tríceps'], ['Costas','Posterior','Bíceps'], ['Pernas','Core','Cardio']]
+      };
+      const pattern = splits[profile.split] || splits.fullbody;
+      for(let d=0; d<days; d++){
+        const groups = pattern[d % pattern.length];
+        const exercises = [];
+        groups.forEach(g=>{
+          const chosen = chooseForGroup(g, profile.level === 'avancado' ? 2 : 1);
+          chosen.forEach(ex => {
+            exercises.push({
+              id: ex.id,
+              name: ex.name,
+              group: ex.group,
+              type: ex.type,
+              sets: setsRepsFor(ex.type, profile.goal, profile.level)
+            });
+          });
+        });
+        const maxPerDay = profile.level === 'iniciante' ? 5 : (profile.level === 'intermediario' ? 6 : 8);
+        plan.days.push({ day: `Dia ${d+1}`, exercises: exercises.slice(0, maxPerDay) });
+      }
+      return plan;
+    }
+
+    function renderPlan(plan){
+      const container = $('#planContainer');
+      container.innerHTML = '';
+      if(!plan || !plan.days || plan.days.length === 0){ container.innerHTML = '<div class="muted">Nenhum plano gerado ainda.</div>'; $('#savePlanBtn').style.display = 'none'; return; }
+      $('#savePlanBtn').style.display = 'inline-flex';
+      plan.days.forEach(pd=>{
+        const dayEl = create('div',{class:'plan-day'}, [ create('h4',{}, pd.day) ]);
+        pd.exercises.forEach(ex=>{
+          dayEl.appendChild(create('div',{class:'plan-ex'}, [
+            create('div',{}, [ create('div',{style:'font-weight:600'}, ex.name), create('div',{class:'meta'}, ex.group) ]),
+            create('div',{class:'meta'}, ex.sets)
+          ]));
+        });
+        container.appendChild(dayEl);
+      });
+    }
+
+    /* Render exercise bank */
+    function renderExerciseBank(){
+      const container = $('#exerciseBank');
+      container.innerHTML = '';
+      EXERCISES.forEach(ex=>{
+        const el = create('div',{class:'exercise'},[
+          create('div',{class:'ex-thumb'}, ex.type === 'cardio' ? '🏃' : (ex.type === 'core' ? '🧭' : '🏋️')),
+          create('div',{class:'ex-info'}, [ create('h4',{}, ex.name), create('div',{class:'ex-meta'}, `${ex.group} • ${ex.type}`) ]),
+          create('div',{class:'ex-actions'}, [ create('button',{class:'video-btn add-ex','data-id':ex.id}, 'Adicionar') ])
+        ]);
+        container.appendChild(el);
+      });
+    }
+
+    /* UI & Auth */
+    function setupAuthAndUI(){
+      const modalLogo = $('#modalLogo');
+      const modalFallback = $('#modalFallback');
+      if(modalLogo){
+        modalLogo.addEventListener('error', ()=>{ modalLogo.style.display='none'; modalFallback.style.display='flex'; });
+        modalLogo.addEventListener('load', ()=>{ modalFallback.style.display='none'; });
+      }
+
+      $('#showRegister').addEventListener('click', ()=>{ $('#loginView').style.display='none'; $('#registerView').style.display='block'; });
+      $('#showLogin').addEventListener('click', ()=>{ $('#registerView').style.display='none'; $('#loginView').style.display='block'; });
+
+      $('#btnRegister').addEventListener('click', ()=>{
+        const username = ($('#regUser').value || '').trim();
+        const email = ($('#regEmail').value || '').trim();
+        const pass = $('#regPass').value || '';
+        const pass2 = $('#regPass2').value || '';
+        if(!username || !email || !pass) return alert('Preencha todos os campos.');
+        if(pass !== pass2) return alert('As senhas não coincidem.');
+        const users = DB.loadUsers();
+        if(users.some(u => u.username.toLowerCase() === username.toLowerCase())) return alert('Usuário já existe.');
+        users.push({ username, email, password: pass });
+        DB.saveUsers(users);
+        alert('Conta criada. Faça login.');
+        $('#loginUser').value = username;
+        $('#registerView').style.display = 'none';
+        $('#loginView').style.display = 'block';
+      });
+
+      $('#btnLogin').addEventListener('click', ()=>{
+        const identifier = ($('#loginUser').value || '').trim();
+        const pass = $('#loginPass').value || '';
+        if(!identifier || !pass) return alert('Preencha usuário/email e senha.');
+        const users = DB.loadUsers();
+        const user = users.find(u => u.username.toLowerCase() === identifier.toLowerCase() || u.email.toLowerCase() === identifier.toLowerCase());
+        if(!user || user.password !== pass) return alert('Usuário ou senha inválidos.');
+        DB.saveSession(user.username);
+        $('#authModal').style.display = 'none';
+        $('#app').style.display = 'block';
+        $('#currentUserLabel').textContent = user.username;
+        const profile = DB.loadProfile(user.username);
+        if(profile) fillProfileUI(profile);
+        const plan = DB.loadPlan(user.username);
+        if(plan){ window._currentPlan = plan; renderPlan(plan); } else { window._currentPlan = null; renderPlan(null); }
+        renderExerciseBank();
+        renderHistory(user.username);
+      });
+
+      $('#logoutBtn').addEventListener('click', ()=>{
+        DB.clearSession();
+        $('#app').style.display = 'none';
+        $('#authModal').style.display = 'flex';
+        $('#currentUserLabel').textContent = '—';
+      });
+
+      $('#profileForm').addEventListener('submit', e=>{
+        e.preventDefault();
+        const user = DB.loadSession();
+        if(!user) return alert('Faça login primeiro.');
+        const profile = {
+          name: $('#name').value || user,
+          age: $('#age').value,
+          sex: $('#sex').value,
+          weight: parseFloat($('#weight').value) || null,
+          height: parseInt($('#height').value) || null,
+          level: $('#level').value,
+          goal: $('#goal').value,
+          split: $('#split').value,
+          daysPerWeek: parseInt($('#daysPerWeek').value) || 3
+        };
+        DB.saveProfile(user, profile);
+        fillProfileUI(profile);
+        alert('Perfil salvo!');
+      });
+
+      function fillProfileUI(profile){
+        if(!profile) return;
+        $('#name').value = profile.name || '';
+        $('#age').value = profile.age || '';
+        $('#sex').value = profile.sex || 'male';
+        $('#weight').value = profile.weight || '';
+        $('#height').value = profile.height || '';
+        $('#level').value = profile.level || 'iniciante';
+        $('#goal').value = profile.goal || 'hipertrofia';
+        $('#split').value = profile.split || 'fullbody';
+        $('#daysPerWeek').value = profile.daysPerWeek || 3;
+        $('#welcomeTitle').textContent = `Olá, ${profile.name || DB.loadSession()}`;
+        $('#welcomeSubtitle').textContent = `Objetivo: ${profile.goal} • Nível: ${profile.level}`;
+      }
+
+      $('#generateBtn').addEventListener('click', ()=>{
+        const user = DB.loadSession();
+        if(!user) return alert('Faça login primeiro.');
+        const profile = DB.loadProfile(user);
+        if(!profile) return alert('Preencha e salve seu perfil primeiro.');
+        const plan = generatePlan(profile);
+        window._currentPlan = plan;
+        renderPlan(plan);
+      });
+
+      $('#savePlanBtn').addEventListener('click', ()=>{
+        const user = DB.loadSession();
+        if(!user) return alert('Faça login primeiro.');
+        const plan = window._currentPlan;
+        if(!plan) return alert('Nenhum plano para salvar.');
+        DB.savePlan(user, plan);
+        alert('Plano salvo no seu usuário.');
+      });
+
+      document.body.addEventListener('click', ev=>{
+        const add = ev.target.closest('.add-ex');
+        if(add && add.dataset.id){
+          if(!window._currentPlan || !window._currentPlan.days) return alert('Gere um plano primeiro.');
+          const ex = EXERCISES.find(e => e.id === add.dataset.id);
+          if(!ex) return;
+          const user = DB.loadSession();
+          const profile = DB.loadProfile(user) || { goal:'hipertrofia', level:'iniciante' };
+          window._currentPlan.days[0].exercises.push({ id:ex.id, name:ex.name, group:ex.group, type:ex.type, sets: setsRepsFor(ex.type, profile.goal, profile.level) });
+          renderPlan(window._currentPlan);
+        }
+      });
+    }
+
+    /* History & progress */
+    function renderHistory(user){
+      const history = DB.loadHistory(user);
+      const el = $('#historyList');
+      el.innerHTML = '';
+      if(!history || history.length === 0){ el.innerHTML = '<div class="muted">Nenhum treino registrado ainda.</div>'; return; }
+      history.slice().reverse().forEach(h=>{
+        const item = create('div',{class:'history-item'}, [
+          create('div',{}, [ create('strong',{}, h.date), create('div',{style:'color:var(--muted);font-size:13px'}, h.summary) ]),
+          create('div',{style:'color:var(--muted)'}, `${h.points} pts`)
+        ]);
+        el.appendChild(item);
+      });
+    }
+
+    /* Boot */
+    onReady(function(){
+      try{
+        initSiteBg();
+        initLoginBg();
+        renderExerciseBank();
+        setupAuthAndUI();
+        // auto-login if session exists
+        const sessionUser = DB.loadSession();
+        if(sessionUser){
+          $('#authModal').style.display = 'none';
+          $('#app').style.display = 'block';
+          $('#currentUserLabel').textContent = sessionUser;
+          const profile = DB.loadProfile(sessionUser);
+          if(profile) { $('#name').value = profile.name || ''; $('#welcomeTitle').textContent = `Olá, ${profile.name || sessionUser}`; }
+          const plan = DB.loadPlan(sessionUser);
+          if(plan){ window._currentPlan = plan; renderPlan(plan); }
+          renderHistory(sessionUser);
+        }
+      }catch(err){
+        console.error('Erro na inicialização:', err);
+      }
+    });
+  })();
+  </script>
+</body>
+</html>

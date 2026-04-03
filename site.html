@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Lunar Fit — Pagamento PIX (QR integrado)</title>
+  <meta name="color-scheme" content="dark">
+  <style>
+    :root{
+      --bg:#07070a; --card:#0f1114; --muted:#9aa3ad; --accent:#00b4d8; --accent-2:#7b61ff;
+      --glass: rgba(255,255,255,0.03); --radius:12px; --gap:16px; font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,Arial;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0}
+    body{
+      margin:0;
+      background:linear-gradient(180deg,#05060a,#07101a 60%);
+      color:#e6eef6;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+
+    .modal {
+      width:100%;
+      max-width:980px;
+      border-radius:12px;
+      overflow:hidden;
+      background:linear-gradient(180deg,#0f1114,#0b0d10);
+      border:1px solid rgba(255,255,255,0.04);
+      box-shadow:0 12px 40px rgba(2,6,23,0.7);
+      padding:18px;
+    }
+
+    .modal-grid{display:grid;grid-template-columns:1fr 380px;gap:18px;align-items:start}
+    .card{background:transparent;padding:0}
+    h3{margin:0 0 8px 0}
+    .muted{color:var(--muted);font-size:13px}
+
+    /* QR area */
+    .qr-box{
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius:10px;
+      padding:14px;
+      border:1px solid rgba(255,255,255,0.03);
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      align-items:center;
+    }
+    .qr-img{
+      width:100%;
+      max-width:360px;
+      border-radius:8px;
+      background:#0b0d10;
+      display:block;
+      aspect-ratio:1/1;
+      object-fit:contain;
+    }
+    .pix-key{
+      font-weight:700;
+      color:var(--accent);
+      word-break:break-all;
+      text-align:center;
+    }
+    .qr-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+    .btn{display:inline-flex;align-items:center;justify-content:center;padding:10px 12px;border-radius:10px;background:linear-gradient(90deg,var(--accent),var(--accent-2));color:#021;border:none;cursor:pointer;font-weight:600}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .small{font-size:13px;padding:8px 10px;border-radius:8px}
+
+    .note{color:var(--muted);font-size:13px;text-align:center}
+
+    .file-row{display:flex;gap:8px;align-items:center;justify-content:center;width:100%}
+    .file-row input[type="file"]{display:none}
+    .file-label{cursor:pointer;padding:8px 10px;border-radius:8px;border:1px dashed rgba(255,255,255,0.06);color:var(--muted);background:transparent}
+
+    @media (max-width:900px){
+      .modal-grid{grid-template-columns:1fr;gap:12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="pixTitle">
+    <div class="modal-grid">
+      <div class="card">
+        <h3 id="pixTitle">Pagamento via PIX</h3>
+        <p class="muted">Escaneie o QR code abaixo com o app do seu banco ou copie a chave PIX para pagar R$ <span id="pixAmountLabel">20,00</span>.</p>
+
+        <div class="qr-box" aria-live="polite">
+          <!-- QR image element (user can upload or fallback will be used) -->
+          <img id="pixQr" class="qr-img" alt="QR Code PIX" tabindex="0">
+
+          <div id="pixQrFallback" class="muted" style="display:none">QR code não encontrado. O sistema irá gerar um QR dinâmico como fallback.</div>
+
+          <div style="text-align:center">
+            <div class="muted">Nome</div>
+            <div style="font-weight:700;color:#e6eef6">JOAO PEDRO MAIA BARROS</div>
+            <div class="muted" style="margin-top:6px">Chave PIX</div>
+            <div id="pixKey" class="pix-key">f17460ea-412a-4886-bc40-b9dc7a636107</div>
+            <div class="muted" style="margin-top:6px">Valor</div>
+            <div style="font-weight:700;color:#e6eef6">R$ <span id="pixAmount">20,00</span></div>
+          </div>
+
+          <div class="file-row" aria-hidden="false">
+            <label class="file-label" id="fileLabel">Selecionar imagem do QR (ou arraste aqui)</label>
+            <input id="fileInput" type="file" accept="image/*" aria-label="Selecionar imagem do QR">
+            <button id="clearFile" class="btn ghost small" title="Remover imagem">Remover</button>
+          </div>
+
+          <div class="qr-actions">
+            <button id="copyPixKey" class="btn small">Copiar chave</button>
+            <button id="copyPixAmount" class="btn ghost small">Copiar valor</button>
+            <button id="openQrBtn" class="btn small">Abrir QR em nova aba</button>
+            <button id="regenerateQrBtn" class="btn ghost small">Gerar QR dinâmico</button>
+          </div>
+
+          <div style="display:flex;gap:8px;justify-content:center;width:100%">
+            <button id="confirmPix" class="btn small">Já paguei</button>
+            <button id="cancelPix" class="btn ghost small">Cancelar</button>
+          </div>
+
+          <div class="note">Este é um protótipo: a confirmação é feita localmente. Em produção, implemente verificação via servidor/PSP.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0">Resumo do pagamento</h3>
+        <div style="background:rgba(255,255,255,0.02);padding:12px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)">
+          <div style="display:flex;justify-content:space-between;color:var(--muted)"><div>Produto</div><div>Lunar Fit — Acesso</div></div>
+          <div style="display:flex;justify-content:space-between;color:var(--muted);margin-top:8px"><div>Valor</div><div style="font-weight:700;color:#e6eef6">R$ <span id="pixAmount2">20,00</span></div></div>
+        </div>
+
+        <div style="margin-top:12px;color:var(--muted);font-size:13px">
+          Instruções:
+          <ul style="margin:8px 0 0 18px;padding:0;color:var(--muted)">
+            <li>Abra o app do banco e escaneie o QR code ou copie a chave PIX.</li>
+            <li>Envie exatamente o valor indicado (R$ 20,00).</li>
+            <li>Depois clique em "Já paguei" para marcar o pagamento e abrir a página principal (index.html).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (function(){
+    // Configuração
+    const PIX_KEY = 'f17460ea-412a-4886-bc40-b9dc7a636107';
+    const PIX_AMOUNT = 20.00;
+
+    // Elementos
+    const pixQr = document.getElementById('pixQr');
+    const pixQrFallback = document.getElementById('pixQrFallback');
+    const pixKeyEl = document.getElementById('pixKey');
+    const pixAmountEl = document.getElementById('pixAmount');
+    const pixAmountLabel = document.getElementById('pixAmountLabel');
+    const pixAmount2 = document.getElementById('pixAmount2');
+    const copyKeyBtn = document.getElementById('copyPixKey');
+    const copyAmountBtn = document.getElementById('copyPixAmount');
+    const openQrBtn = document.getElementById('openQrBtn');
+    const regenerateQrBtn = document.getElementById('regenerateQrBtn');
+    const confirmBtn = document.getElementById('confirmPix');
+    const cancelBtn = document.getElementById('cancelPix');
+    const fileInput = document.getElementById('fileInput');
+    const fileLabel = document.getElementById('fileLabel');
+    const clearFileBtn = document.getElementById('clearFile');
+
+    // Inicializa textos
+    pixKeyEl.textContent = PIX_KEY;
+    pixAmountEl.textContent = PIX_AMOUNT.toFixed(2);
+    pixAmountLabel.textContent = PIX_AMOUNT.toFixed(2);
+    pixAmount2.textContent = PIX_AMOUNT.toFixed(2);
+
+    // Fallback QR generator (visual only)
+    function buildFallbackQrUrl(key, amount){
+      const payload = `Chave PIX: ${key} | Valor: R$ ${amount.toFixed(2)}`;
+      const base = 'https://chart.googleapis.com/chart';
+      const params = new URLSearchParams({
+        cht: 'qr',
+        chs: '500x500',
+        chl: payload
+      });
+      return `${base}?${params.toString()}`;
+    }
+
+    // Show initial fallback QR so element isn't empty
+    pixQr.src = buildFallbackQrUrl(PIX_KEY, PIX_AMOUNT);
+    pixQr.addEventListener('load', ()=> pixQrFallback.style.display = 'none');
+
+    // File input handling (user can select the QR image)
+    fileLabel.addEventListener('click', ()=> fileInput.click());
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if(!file) return;
+      const url = URL.createObjectURL(file);
+      pixQr.src = url;
+      pixQrFallback.style.display = 'none';
+      pixQr.dataset.objectUrl = url;
+    });
+
+    // Drag & drop support on label
+    fileLabel.addEventListener('dragover', (ev) => { ev.preventDefault(); fileLabel.style.opacity = '0.8'; });
+    fileLabel.addEventListener('dragleave', (ev) => { ev.preventDefault(); fileLabel.style.opacity = '1'; });
+    fileLabel.addEventListener('drop', (ev) => {
+      ev.preventDefault();
+      fileLabel.style.opacity = '1';
+      const dt = ev.dataTransfer;
+      if(!dt || !dt.files || dt.files.length === 0) return;
+      const file = dt.files[0];
+      fileInput.files = dt.files;
+      const url = URL.createObjectURL(file);
+      pixQr.src = url;
+      pixQr.dataset.objectUrl = url;
+      pixQrFallback.style.display = 'none';
+    });
+
+    // Clear selected file
+    clearFileBtn.addEventListener('click', () => {
+      if(pixQr.dataset.objectUrl){
+        URL.revokeObjectURL(pixQr.dataset.objectUrl);
+        delete pixQr.dataset.objectUrl;
+      }
+      pixQr.src = buildFallbackQrUrl(PIX_KEY, PIX_AMOUNT);
+      pixQrFallback.style.display = 'none';
+      fileInput.value = '';
+    });
+
+    // Copy helpers
+    function copyToClipboard(text, btn){
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(()=> {
+          const original = btn.textContent;
+          btn.textContent = 'Copiado';
+          setTimeout(()=> btn.textContent = original, 1400);
+        }).catch(()=> fallbackCopy(text, btn));
+      } else fallbackCopy(text, btn);
+    }
+    function fallbackCopy(text, btn){
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); const original = btn.textContent; btn.textContent = 'Copiado'; setTimeout(()=> btn.textContent = original, 1400); } catch(e){ alert('Não foi possível copiar automaticamente. Copie manualmente: ' + text); }
+      document.body.removeChild(ta);
+    }
+
+    copyKeyBtn.addEventListener('click', ()=> copyToClipboard(PIX_KEY, copyKeyBtn));
+    copyAmountBtn.addEventListener('click', ()=> copyToClipboard(PIX_AMOUNT.toFixed(2), copyAmountBtn));
+
+    // Open QR in new tab
+    openQrBtn.addEventListener('click', ()=>{
+      const src = pixQr.src;
+      if(!src) return alert('QR não disponível.');
+      window.open(src, '_blank', 'noopener');
+    });
+
+    // Regenerate QR (fallback)
+    regenerateQrBtn.addEventListener('click', ()=>{
+      pixQr.src = buildFallbackQrUrl(PIX_KEY, PIX_AMOUNT);
+      pixQrFallback.style.display = 'none';
+      if(pixQr.dataset.objectUrl){ URL.revokeObjectURL(pixQr.dataset.objectUrl); delete pixQr.dataset.objectUrl; fileInput.value = ''; }
+    });
+
+    // Confirm payment: mark as paid locally and open index.html
+    confirmBtn.addEventListener('click', ()=>{
+      const user = localStorage.getItem('lf_session_v3') || localStorage.getItem('lf_session_v2') || localStorage.getItem('lf_session') || 'guest';
+      localStorage.setItem(`lf_paid_${user}`, 'true');
+      // Navigate to index.html in the same folder
+      // If index.html exists in the same directory, this will load it.
+      // Using location.href ensures the current tab navigates to index.html.
+      window.location.href = 'index.html';
+    });
+
+    // Cancel (reset to fallback)
+    cancelBtn.addEventListener('click', ()=>{
+      regenerateQrBtn.click();
+      alert('Operação cancelada.');
+    });
+
+    // Accessibility: Enter on image opens it
+    pixQr.addEventListener('keydown', (e) => { if(e.key === 'Enter') openQrBtn.click(); });
+
+    // Expose small API for debugging
+    window.LunarFitPix = {
+      key: PIX_KEY,
+      amount: PIX_AMOUNT,
+      setImageFromFile(file){
+        if(!file) return;
+        const url = URL.createObjectURL(file);
+        pixQr.src = url;
+        pixQr.dataset.objectUrl = url;
+      },
+      regenerate(){ regenerateQrBtn.click(); }
+    };
+  })();
+  </script>
+</body>
+</html>
